@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Bench · 版本对比</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#15273d;font:14px/1.6 "Microsoft YaHei",sans-serif}
+main{max-width:1160px;margin:auto;padding:28px 4%}header,.bar,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font:bold 21px system-ui;letter-spacing:-.6px}header b{background:#203756;color:white;border-radius:9px;padding:5px 9px;margin-right:10px}
+small,footer{color:#607188;font-size:13px;font-weight:400;letter-spacing:0}section,article{border-radius:16px;margin:20px 0;background:white;border:1px solid #dfe5ec;overflow:hidden}
+section{background:#142b48;color:white;padding:24px 30px;border:none}section small{color:#b4cbe4}h1{font-size:34px;margin:6px 0}h2{font-size:19px;margin:0}strong{color:#77e7ca}
+#gate{border:1px solid #ffffff44;padding:10px 16px;border-radius:10px;color:#ffcf9a}table{border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:10px 20px;border-bottom:1px solid #edf0f5}th{background:#f9fafc;color:#55647a;font-weight:500}td:nth-child(3){font-weight:bold}
+td small{margin-left:10px}i{display:block;height:4px;background:#e8edf3;margin-top:5px;width:100px;border-radius:4px}i:before{content:"";display:block;background:#94a8c3;width:var(--w);height:100%;border-radius:4px}td:nth-child(3) i:before{background:#159781}
+nav{margin-top:28px}button{font:inherit;cursor:pointer;border:0;padding:6px 13px;border-radius:7px;background:transparent;color:#52657a}button[aria-pressed=true]{background:#203756;color:white}
+summary{cursor:pointer;padding:15px 20px;border-top:1px solid #edf0f5}summary span{float:right;font-weight:bold}summary small{margin:0 15px 0 5px;font-family:monospace}
+.回归,.bad{color:#b33a26}.改善,.good{color:#087965}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:15px;background:#f4f7fa}
+aside{background:white;border-radius:10px;padding:16px;min-width:0;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#eef3f8;padding:10px;border-radius:6px}
+article{overflow-x:auto}footer{margin-bottom:30px}a{color:#166b81} @media(max-width:730px){.pair{grid-template-columns:1fr}td,th{padding:8px;min-width:93px}td small,i{display:none}summary{padding:12px}h1{font-size:26px}}
+</style>
+<main>
+<header><div><b>∿</b>Agent Bench</div><small id="meta"></small></header>
+<section class="bar"><div><small>QUERYLAB　 /　订单分析　 ·　任务成功率</small><h1 id="hero"></h1><div id="changes"></div></div><div id="gate"></div></section>
+<div class="bar"><h2>七项核心指标</h2><label>检索深度　<select id="depth"><option value="1">K = 1</option><option value="2" selected>K = 2</option></select></label></div>
+<article><table><thead><tr id="head"></tr></thead><tbody id="metrics"></tbody></table></article>
+<nav><h2>逐题轨迹</h2><div id="filters"></div></nav>
+<article id="cases"></article>
+<footer id="note"></footer>
+</main>
+<script>
+const d=/*DATA*/;
+const el=id=>document.getElementById(id);
+function add(p,tag,t,cls){const n=document.createElement(tag);if(t!=null)n.textContent=t;if(cls)n.className=cls;p.append(n);return n}
+const pct=x=>+(100*x).toFixed(1)+'%';
+const fmt=(x,i)=>x==null?'—':i===4?x.toFixed(3)+' ms':i===5?'$'+x.toFixed(7):pct(x);
+const [a,b]=d.metrics;
+const states=d.cases.map((c,i)=>[['均失败','改善'],['回归','均通过']][+d.groups[0][i].ok][+d.groups[1][i].ok]);
+const count=s=>states.filter(v=>v===s).length;
+el('meta').textContent=d.labels.join('  /  ')+'　·　合成订单　·　'+d.dataset.slice(0,8);
+el('hero').textContent=pct(a[0])+'　→　';add(el('hero'),'strong',pct(b[0]));
+el('changes').textContent=d.cases.length+' 道题　 /　'+count('改善')+' 改善　 /　'+count('回归')+' 回归　 /　'+count('均失败')+' 均失败';
+el('gate').textContent=d.failed?'运行异常 · 请检查轨迹':d.regressions.length?'回归检查未通过　'+d.regressions.join(' · '):'未发现新增失败';
+['评测指标',...d.labels,'变化','计算口径'].forEach(t=>add(el('head'),'th',t));
+const sizes=d.groups.map(g=>[g.length,g.flatMap(r=>r.trace).length,g.filter(r=>r.recall[0]!=null).length,
+ g.filter(r=>(d.judge?r.judge.supported:r.grounded)!=null).length,g.length,g.filter(r=>r.cost!=null).length,
+ g.filter(r=>r.trace.some(t=>'error' in t.output)).length]);
+const recall2=[a[2],b[2]];
+function draw(){
+const k=el('depth').value;
+[a[2],b[2]]=k==='1'?d.recall1:recall2;
+el('metrics').replaceChildren();
+const rules=['查询和回答都正确的任务占比','查表参数正确或 SQL 算对的调用占比','每题前 '+k+' 条命中标准来源的比例取平均',
+ d.judge?'裁判判定有据的占比 · '+d.judge:'已回答中数值与查询结果一致的占比','耗时升序取第 ⌈0.95 × N⌉ 项',
+ d.scripted?'脚本无模型调用费，不计硬件':!d.prices?'未设置模型单价':a[5]==null||b[5]==null?'用量记录不完整':'输入与输出合计费用 ÷ 全部任务数',
+ '遇到工具报错后最终通过的任务占比'];
+['任务成功率|Task Success Rate','工具准确率|Tool Accuracy','检索召回率|Retrieval Recall@'+k,'回答有据率|Answer Groundedness','P95 延迟|P95 Latency','平均任务成本|Cost Per Task','错误恢复率|Recovery Rate'].forEach((title,i)=>{
+ const tr=add(el('metrics'),'tr'),[cn,en]=title.split('|');add(add(tr,'td',cn),'small',en);
+ for(const [j,v] of [a[i],b[i]].entries()){
+ const cell=add(tr,'td',fmt(v,i));add(cell,'small','n='+sizes[j][i]);if(v!=null&&i!==4&&i!==5)add(cell,'i').style.setProperty('--w',pct(v))}
+ const diff=b[i]-a[i],lower=i===4||i===5;
+ add(tr,'td',a[i]==null||b[i]==null?'—':(diff>0?'+':'')+(lower?fmt(diff,i):+(100*diff).toFixed(1)+' pp'),!diff?'':(diff>0)!==lower?'good':'bad');
+ add(tr,'td',rules[i])
+});
+}
+el('depth').onchange=draw;draw();
+d.cases.forEach((c,i)=>{
+ const row=add(el('cases'),'details'),s=add(row,'summary');row.dataset.state=states[i];
+ add(s,'span',states[i],states[i]);add(s,'small',c.id);s.append(c.question);
+ row.open=states[i]==='回归';add(row,'div','　 标准值　'+c.value+'　 '+(c.source||c.sources?.join(' · ')||''));
+ const pair=add(row,'div',null,'pair');
+ d.groups.forEach((g,j)=>{
+ const r=g[i],box=add(pair,'aside');add(box,'b',d.labels[j]+(r.ok?'　通过':'　失败'),r.ok?'good':'bad');
+ add(box,'p','回答　'+r.answer+'　·　'+r.status+'　·　'+fmt(r.ms,4));
+ add(box,'small','检索　'+(r.sources.map(x=>x.title).join('、')||'无'));
+ r.trace.forEach((t,k)=>{add(box,'div',(k+1)+'　'+t.tool+(t.correct?'　✓':'　×'),t.correct?'good':'bad');add(box,'pre',Object.values(t.input).join(' ')+'\n'+JSON.stringify(t.output))});
+ if(r.judge)add(box,'p','裁判　'+r.judge.reason)
+ })
+});
+for(const key of ['全部','回归','改善','均失败','均通过']){
+ const btn=add(el('filters'),'button',key+' '+(key==='全部'?states.length:count(key)));
+ btn.setAttribute('aria-pressed',key==='全部');
+ btn.onclick=()=>{for(const x of el('filters').children)x.setAttribute('aria-pressed',x===btn);
+ for(const row of el('cases').children){row.hidden=key!=='全部'&&row.dataset.state!==key;if(key!=='全部')row.open=!row.hidden}}
+}
+el('note').textContent='pp 为百分点。横线表示缺少样本或计费数据。工具准确率按查表参数和 SQL 返回值判定。合成题集仅用于调试，不能代表泛化表现。　';
+add(el('note'),'a','查看原始 JSON').href='results.json';
+</script></html>

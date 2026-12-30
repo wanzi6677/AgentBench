@@ -1,0 +1,4 @@
+[
+  {"name":"SupportBot","kind":"agent","url":"http://127.0.0.1:8791/run"},
+  {"name":"LocalGateway","kind":"chat","url":"http://127.0.0.1:8000/v1/chat/completions"}
+]

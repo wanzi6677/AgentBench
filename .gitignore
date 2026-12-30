@@ -1,0 +1,17 @@
+__pycache__/
+workspace/
+runs/
+live/
+demo/
+.env.*
+*.pem
+*.key
+.env
+*.log
+*.zip
+connections.local.json
+.venv/
+*.env
+
+web/node_modules/
+web/dist/

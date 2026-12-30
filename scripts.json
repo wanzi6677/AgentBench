@@ -1,0 +1,11 @@
+{
+  "Q01":["COUNT(*)"],
+  "Q02":["SUM(DISTINCT amount) WHERE status='已支付'", "SUM(amount) WHERE status='已支付'"],
+  "Q03":["SUM(status='已退款')/COUNT(*)", "AVG(status='已退款')"],
+  "Q04":["AVG(status='已退款')","SUM(CASE WHEN status='已退款' THEN amount ELSE 0 END)*1.0/SUM(amount)"],
+  "Q05":["AVG(amount) WHERE status='已支付'", "AVG(amount)"],
+  "Q06":["MAX(amount)"],
+  "Q07":["SUM(amount) WHERE status='已取消'", "COALESCE(SUM(amount),0) WHERE status='已取消'"],
+  "Q08":["SUM(amount)"],
+  "Q09":["SUM(amount)-AVG(amount) WHERE status='已支付'"]
+}

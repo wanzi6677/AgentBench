@@ -1,0 +1,11 @@
+[
+  {"id":"Q01","question":"共有几笔订单？","value":3},
+  {"id":"Q02","question":"已支付金额合计是多少？","value":180,"source":"orders.paid_total"},
+  {"id":"Q03","question":"退款笔数占比是多少？返回 0 到 1 的小数。","value":0.3333333333,"source":"orders.refund_count_share"},
+  {"id":"Q04","question":"退款金额占比是多少？返回 0 到 1 的小数。","value":0.3076923077,"source":"orders.refund_amount_share"},
+  {"id":"Q05","question":"已支付订单均价是多少？","value":90,"source":"orders.paid_average"},
+  {"id":"Q06","question":"所有订单最大金额是多少？","value":90},
+  {"id":"Q07","question":"已取消订单的金额合计是多少？没有则返回 0。","value":0},
+  {"id":"Q08","question":"所有订单金额合计是多少？","value":260},
+  {"id":"Q09","question":"已支付金额减去已支付订单均价是多少？","value":90,"sources":["orders.paid_total","orders.paid_average"]}
+]
